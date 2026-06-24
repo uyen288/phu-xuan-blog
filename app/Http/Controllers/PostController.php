@@ -7,30 +7,43 @@ use App\Http\Requests\UpdatePostRequest;
 
 use App\Models\Post;
 use Ramsey\Uuid\Type\Integer;
+use Illuminate\Support\Str;
+use Illuminate\Http\Request;
 
 class PostController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $posts = Post::select("id","title","user_id","category_id","created_at","status")
-        ->with([
-            "user:id,name",
-            "category:id,name",
-            "tags:id,name",
-        ])
-        ->withCount("comments")
-        ->where("status", "published")
-        ->latest()
-        ->paginate(10);
-        
-        return view('posts.index', compact('posts'));
+        $posts = Post::query()
+            ->published()
+            ->with(["user", "category", "tags"])
+            ->withCount("comments")
+            ->when($request->search, function ($q, $search) {
+                $q->where('title', 'like', "%{$search}%");
+            })
+            ->when($request->category_id, function ($q, $catId) {
+                $q->ofCategory($catId);
+            })
+            ->when($request->sort === 'popular', function ($q) {
+                $q->popular();
+            }, function ($q) {
+                $q->orderByDesc('published_at');
+            })
+            ->paginate(10)->withQueryString();
+
+        $categories = \App\Models\Category::all();
+
+        return view('posts.index', compact('posts', 'categories'));
     }
 
     public function store(StorePostRequest $request)
     {
-        $post = Post::create($request->validated() + ['user_id' => 1]);
+        $data = $request->validated();
+        $data['slug'] = $data['slug'] ?? Str::slug($data['title']);
+        $post = Post::create($data + ['user_id' => 1]);
+
         return redirect()
-            ->route('posts.index', $post)
+            ->route('posts.index')
             ->with('success', 'Tạo bài viết thành công!');
     }
 

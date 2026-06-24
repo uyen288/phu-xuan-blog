@@ -36,7 +36,7 @@
           </article>
 
           <div>
-               <h3>Bình luận ({{ $post->comments_count }})</h3>
+               <h3>Bình luận ({{ $post->comments->count() }})</h3>
                @foreach($post->approvedComments as $comment)
                     <div class="comment">
                          <strong>{{ $comment->user->name }}</strong>

@@ -7,11 +7,15 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Post extends Model
 {
 
     use SoftDeletes;
+    use HasFactory;
     protected $fillable = [
         'title',
         'slug',
@@ -49,5 +53,35 @@ class Post extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
+    }
+
+    // LOCAL SCOPES
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+    }
+    public function scopePopular(Builder $query): Builder
+    {
+        return $query->orderByDesc('views_count');
+    }
+    public function scopeRecent(Builder $query, int $days = 7): Builder
+    {
+        return $query->where('published_at', '>=', now()->subDays($days));
+    }
+    public function scopeOfCategory(Builder $query, int $categoryId): Builder
+    {
+        return $query->where('category_id', $categoryId);
+    }
+
+    // ACCESSOR
+
+    protected function readingTime(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => max(1, (int) ceil(str_word_count(strip_tags($this->content)) / 200)) . " phút đọc",
+        );
     }
 }

@@ -15,6 +15,24 @@
           </a>
      </div>
 
+     <form method="GET" action="{{ route("posts.index") }}">
+          <input type="text" name="search" value="{{ request("search") }}" placeholder="Tìm kiếm...">
+          <select name="category_id">
+               <option value="">Tất cả danh mục</option>
+               @foreach ($categories as $cat)
+                    <option value="{{ $cat->id }}" {{ request("category_id") == $cat->id ? "selected" : "" }}>
+                         {{ $cat->name }}
+                    </option>
+               @endforeach
+          </select>
+          <select name="sort">
+               <option value="newest" {{ request("sort") === "newest" ? "selected" : "" }}>Mới nhất</option>
+               <option value="popular" {{ request("sort") === "popular" ? "selected" : "" }}>Phổ biến nhất</option>
+          </select>
+          <button type="submit">Tìm</button>
+          <a href="{{ route("posts.index") }}">Xoá filter</a>
+     </form>
+
      @forelse($posts as $post)
           <div class="card mb-3 shadow-sm">
                <div class="card-body">
@@ -30,7 +48,7 @@
                                    {{ Str::limit($post->body, 100) }}
                               </p>
                               <small class="text-muted">
-                                   {{ $post->user_id }}
+                                   {{ $post->user->name }}
                                    &nbsp;·&nbsp;
                                    {{ $post->created_at->diffForHumans() }}
                               </small>
@@ -46,7 +64,8 @@
                               onsubmit="return confirmDelete('{{ $post->title }}')">
                               @csrf
                               @method('DELETE')
-                              <button type="submit" class="btn btn-sm btn outline-danger" onclick="return confirm('Bạn có chắc chắn muốn xóa bài viết này không?');">
+                              <button type="submit" class="btn btn-sm btn outline-danger"
+                                   onclick="return confirm('Bạn có chắc chắn muốn xóa bài viết này không?');">
                                    Xóa
                               </button>
                          </form>
@@ -66,6 +85,26 @@
                </a>
           </div>
      @endforelse
+
+     @foreach ($posts as $post)
+          <div class="post-card">
+               <h2><a href="{{ route("posts.show", $post) }}">{{ $post->title
+                    }}</a></h2>
+               <div class="meta">
+                    <span>{{ $post->user->name }}</span>
+                    <span>{{ $post->published_at?->format('d/m/Y') }}</span>
+                    <span>{{ $post->reading_time }}</span> {{-- Accessor --}}
+                    <span>{{ $post->comments_count }} bình luận</span> {{--
+                    withCount --}}
+               </div>
+               <p>{{ $post->excerpt }}</p>
+               <div class="tags">
+                    @foreach ($post->tags as $tag)
+                         <span class="tag">{{ $tag->name }}</span>
+                    @endforeach
+               </div>
+          </div>
+     @endforeach
 
      {{ $posts->links() }}
 
